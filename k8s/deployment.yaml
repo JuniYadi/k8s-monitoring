@@ -29,6 +29,8 @@ spec:
               value: "*"
             - name: DRY_RUN
               value: "false"
+            - name: DELETE_FORCE
+              value: "true"
             - name: DELETE_PENDING
               value: "true"
             - name: DELETE_UNKNOWN
