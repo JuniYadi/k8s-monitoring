@@ -16,7 +16,7 @@ spec:
       serviceAccountName: k8s-pod-monitor
       containers:
         - name: monitor
-          image: juniyadi/k8s-monitoring:latest
+          image: ghcr.io/juniyadi/k8s-monitoring:latest
           imagePullPolicy: Always
           env:
             - name: POLL_INTERVAL_SECONDS

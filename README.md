@@ -40,14 +40,14 @@ Run in `DRY_RUN=true` first when testing.
 docker build -t juniyadi/k8s-monitoring:local .
 ```
 
-## Multi-arch release to Docker Hub
+## Multi-arch release to GHCR
 
 Workflow: `.github/workflows/release-ghcr.yml`
 
-- Trigger: GitHub Release `published`
-- Platforms: `linux/amd64`, `linux/arm64`
-- Registry: `docker.io/juniyadi/k8s-monitoring`
-- Tags: semver tags from release tag + `latest`
+- Trigger: push tag matching `v*.*.*`
+- Build strategy: native `amd64` and native `arm64` images, then manifest merge
+- Registry: `ghcr.io/juniyadi/k8s-monitoring`
+- Tags: `vX.Y.Z`, `vX.Y`, `vX`, `latest`
 
 ## Kubernetes deploy
 
@@ -60,7 +60,7 @@ kubectl apply -f k8s/rbac.yaml
 2. Confirm image in `k8s/deployment.yaml`:
 
 ```yaml
-image: juniyadi/k8s-monitoring:latest
+image: ghcr.io/juniyadi/k8s-monitoring:latest
 ```
 
 3. Deploy:
