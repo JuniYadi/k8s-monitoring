@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: k8s-pod-monitor
+  namespace: kube-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: k8s-pod-monitor
+  template:
+    metadata:
+      labels:
+        app: k8s-pod-monitor
+    spec:
+      serviceAccountName: k8s-pod-monitor
+      containers:
+        - name: monitor
+          image: juniyadi/k8s-monitoring:latest
+          imagePullPolicy: Always
+          env:
+            - name: POLL_INTERVAL_SECONDS
+              value: "30"
+            - name: STUCK_AGE_MINUTES
+              value: "10"
+            - name: DELETE_CONCURRENCY
+              value: "20"
+            - name: NAMESPACE_FILTER
+              value: "*"
+            - name: DRY_RUN
+              value: "false"
+            - name: DELETE_PENDING
+              value: "true"
+            - name: DELETE_UNKNOWN
+              value: "true"
+            - name: DELETE_FAILED
+              value: "true"
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi

@@ -1,0 +1,70 @@
+# k8s-monitoring
+
+Bun-based Kubernetes pod monitor that scans **all namespaces by default** and deletes pods that are evicted or stuck in non-running states.
+
+## What it does
+
+- Lists pods across all namespaces (`/api/v1/pods`)
+- Deletes pod immediately when `status.reason == Evicted`
+- Deletes stale pods in non-running states after threshold (`STUCK_AGE_MINUTES`):
+  - `Pending`
+  - `Unknown`
+  - `Failed`
+  - Waiting reasons like `ImagePullBackOff`, `ErrImagePull`, `ContainerStatusUnknown`, etc.
+- Executes deletions concurrently for speed (`DELETE_CONCURRENCY`)
+- Skips pods already terminating and Job-owned pods
+
+## Environment variables
+
+- `POLL_INTERVAL_SECONDS` (default `30`)
+- `STUCK_AGE_MINUTES` (default `10`)
+- `DELETE_CONCURRENCY` (default `20`)
+- `NAMESPACE_FILTER` (default `*`, comma list supported)
+- `DRY_RUN` (default `false`)
+- `DELETE_PENDING` (default `true`)
+- `DELETE_UNKNOWN` (default `true`)
+- `DELETE_FAILED` (default `true`)
+
+## Local run
+
+```bash
+bun install
+bun run start
+```
+
+Run in `DRY_RUN=true` first when testing.
+
+## Build Docker image
+
+```bash
+docker build -t juniyadi/k8s-monitoring:local .
+```
+
+## Multi-arch release to Docker Hub
+
+Workflow: `.github/workflows/release-ghcr.yml`
+
+- Trigger: GitHub Release `published`
+- Platforms: `linux/amd64`, `linux/arm64`
+- Registry: `docker.io/juniyadi/k8s-monitoring`
+- Tags: semver tags from release tag + `latest`
+
+## Kubernetes deploy
+
+1. Apply RBAC:
+
+```bash
+kubectl apply -f k8s/rbac.yaml
+```
+
+2. Confirm image in `k8s/deployment.yaml`:
+
+```yaml
+image: juniyadi/k8s-monitoring:latest
+```
+
+3. Deploy:
+
+```bash
+kubectl apply -f k8s/deployment.yaml
+```
