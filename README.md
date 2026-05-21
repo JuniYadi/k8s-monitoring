@@ -11,6 +11,7 @@ Bun-based Kubernetes pod monitor that scans **all namespaces by default** and de
   - `Unknown`
   - `Failed`
   - Waiting reasons like `ImagePullBackOff`, `ErrImagePull`, `ContainerStatusUnknown`, etc.
+- Force-delete behavior is enabled by default (`DELETE_FORCE=true`, uses `gracePeriodSeconds: 0`)
 - Executes deletions concurrently for speed (`DELETE_CONCURRENCY`)
 - Skips pods already terminating and Job-owned pods
 
@@ -21,6 +22,7 @@ Bun-based Kubernetes pod monitor that scans **all namespaces by default** and de
 - `DELETE_CONCURRENCY` (default `20`)
 - `NAMESPACE_FILTER` (default `*`, comma list supported)
 - `DRY_RUN` (default `false`)
+- `DELETE_FORCE` (default `true`)
 - `DELETE_PENDING` (default `true`)
 - `DELETE_UNKNOWN` (default `true`)
 - `DELETE_FAILED` (default `true`)

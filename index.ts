@@ -47,6 +47,7 @@ type Settings = {
   stuckAgeMs: number;
   deleteConcurrency: number;
   dryRun: boolean;
+  deleteForce: boolean;
   deletePending: boolean;
   deleteUnknown: boolean;
   deleteFailed: boolean;
@@ -78,6 +79,7 @@ function getSettings(): Settings {
     stuckAgeMs: envInt("STUCK_AGE_MINUTES", 10) * 60 * 1000,
     deleteConcurrency: envInt("DELETE_CONCURRENCY", 20),
     dryRun: envBool("DRY_RUN", false),
+    deleteForce: envBool("DELETE_FORCE", true),
     deletePending: envBool("DELETE_PENDING", true),
     deleteUnknown: envBool("DELETE_UNKNOWN", true),
     deleteFailed: envBool("DELETE_FAILED", true),
@@ -195,18 +197,29 @@ class KubernetesClient {
     return payload.items ?? [];
   }
 
-  async deletePod(namespace: string, name: string): Promise<void> {
-    const response = await fetch(`${this.#apiServer}/api/v1/namespaces/${namespace}/pods/${name}`, {
+  async deletePod(namespace: string, name: string, force: boolean): Promise<void> {
+    const requestInit: RequestInit = {
       method: "DELETE",
       headers: {
         Authorization: `Bearer ${this.#token}`,
         Accept: "application/json",
-        "Content-Type": "application/json",
       },
-      body: JSON.stringify({
+    };
+
+    if (force) {
+      requestInit.headers = {
+        ...requestInit.headers,
+        "Content-Type": "application/json",
+      };
+      requestInit.body = JSON.stringify({
         gracePeriodSeconds: 0,
-      }),
-    });
+      });
+    }
+
+    const response = await fetch(
+      `${this.#apiServer}/api/v1/namespaces/${namespace}/pods/${name}`,
+      requestInit,
+    );
 
     if (!response.ok && response.status !== 404) {
       const body = await response.text();
@@ -241,6 +254,7 @@ async function monitorLoop(): Promise<void> {
       stuckAgeMs: settings.stuckAgeMs,
       deleteConcurrency: settings.deleteConcurrency,
       dryRun: settings.dryRun,
+      deleteForce: settings.deleteForce,
       namespaceFilter: settings.namespaceFilter,
     }),
   );
@@ -280,7 +294,7 @@ async function monitorLoop(): Promise<void> {
           }
 
           try {
-            await client.deletePod(pod.namespace, pod.name);
+            await client.deletePod(pod.namespace, pod.name, settings.deleteForce);
             console.log(
               JSON.stringify({
                 level: "info",
@@ -288,6 +302,7 @@ async function monitorLoop(): Promise<void> {
                 namespace: pod.namespace,
                 pod: pod.name,
                 reason: pod.reason,
+                force: settings.deleteForce,
               }),
             );
           } catch (error) {
